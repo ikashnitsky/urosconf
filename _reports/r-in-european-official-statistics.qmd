@@ -1,0 +1,674 @@
+---
+title: "The Use of R in European Official Statistics"
+subtitle: "Struggles, Creative Pathways, Internal R Unit Organization, and Pillars of Institutional Maturity — Evidence from uRos2026 (Paris)"
+author: "Synthesis Report from the 14th International Conference on the Use of R in Official Statistics (uRos2026)"
+date: "2026-12-09"
+lang: en
+format:
+  typst:
+    papersize: a4
+    margin:
+      x: 2.0cm
+      y: 2.3cm
+    mainfont: "Linux Libertine"
+    sansfont: "Liberation Sans"
+    monofont: "Liberation Mono"
+    fontsize: 10pt
+    linestretch: 1.32
+    number-sections: true
+    section-numbering: "1.1.1"
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
+    keep-typ: false
+    include-in-header:
+      text: |
+        #let navy = rgb("#1B365D")
+        #let steel = rgb("#2B6CB0")
+        #let slate = rgb("#4A5568")
+        #let ink = rgb("#1A202C")
+        #let ice = rgb("#F4F7FA")
+        #let border = rgb("#CBD5E0")
+        #let amber = rgb("#B7791F")
+        #let amberbg = rgb("#FEFCE8")
+        #let teal = rgb("#2C7A7B")
+        #let tealbg = rgb("#E6FFFA")
+
+        #set text(fill: ink, lang: "en")
+        #set par(justify: true, leading: 0.65em)
+
+        // Running headers and footers (suppressed on page 1)
+        #set page(
+          header: context {
+            if counter(page).get().first() > 1 [
+              #set text(font: "Liberation Sans", size: 8pt, fill: slate)
+              #grid(
+                columns: (1fr, auto),
+                align: (left, right),
+                [*R in European Official Statistics*],
+                [uRos2026 Synthesis Report]
+              )
+              #v(-5pt)
+              #line(length: 100%, stroke: 0.5pt + border)
+            ]
+          },
+          footer: context {
+            if counter(page).get().first() > 1 [
+              #line(length: 100%, stroke: 0.5pt + border)
+              #v(-4pt)
+              #set text(font: "Liberation Sans", size: 8pt, fill: slate)
+              #grid(
+                columns: (1fr, auto),
+                align: (left, right),
+                [Corpus: 97 uRos2026 slide decks & 68-page Book of Abstracts (Paris, Nov 2026)],
+                [Page #counter(page).display("1 / 1", both: true)]
+              )
+            ]
+          }
+        )
+
+        // Heading styles
+        #show heading.where(level: 1): it => {
+          v(1.3em, weak: true)
+          block(breakable: false, below: 0.6em)[
+            #set text(font: "Liberation Sans", size: 14.5pt, weight: "bold", fill: navy)
+            #it
+            #v(-4pt)
+            #line(length: 100%, stroke: 1.2pt + steel)
+          ]
+        }
+
+        #show heading.where(level: 2): it => {
+          v(1.0em, weak: true)
+          block(breakable: false, below: 0.45em)[
+            #set text(font: "Liberation Sans", size: 11.5pt, weight: "bold", fill: steel)
+            #it
+          ]
+        }
+
+        #show heading.where(level: 3): it => {
+          v(0.75em, weak: true)
+          block(breakable: false, below: 0.3em)[
+            #set text(font: "Liberation Sans", size: 10pt, weight: "bold", fill: navy)
+            #it
+          ]
+        }
+
+        // Inline code styling
+        #show raw.where(block: false): it => box(
+          fill: rgb("#EDF2F7"),
+          inset: (x: 3pt, y: 0pt),
+          outset: (y: 2pt),
+          radius: 2pt,
+          text(font: "Liberation Mono", size: 8.5pt, fill: navy, it)
+        )
+
+        // Allow multi-page tables to break cleanly with repeated headers
+        #show figure.where(kind: table): set block(breakable: true)
+        #show figure.where(kind: table): set figure.caption(position: top)
+        #show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
+        #show figure.where(kind: "quarto-float-tbl"): set figure.caption(position: top)
+        #show figure.caption: it => {
+          set text(font: "Liberation Sans", size: 8.5pt, fill: slate)
+          set par(justify: false)
+          it
+        }
+
+        // Clean booktabs-style tables
+        #show table: it => {
+          set text(font: "Liberation Sans", size: 8.2pt, fill: ink)
+          set par(justify: false, leading: 0.48em)
+          it
+        }
+        #show table.cell: set align(left + top)
+        #set table(
+          stroke: (x, y) => (
+            top: if y == 0 { 1.1pt + navy } else { none },
+            bottom: if y == 0 { 0.9pt + navy } else { 0.35pt + border },
+            left: none,
+            right: none,
+          ),
+          fill: (_, y) => if y == 0 { rgb("#EDF2F7") } else if calc.odd(y) { white } else { rgb("#FAFBFD") },
+          inset: (x: 5.5pt, y: 4.5pt),
+          align: left + top,
+        )
+
+        // Callout helpers
+        #let callout(title, accent, bg, body) = block(
+          width: 100%,
+          breakable: true,
+          fill: bg,
+          stroke: (left: 3pt + accent, top: 0.4pt + border, right: 0.4pt + border, bottom: 0.4pt + border),
+          radius: (right: 3pt),
+          inset: (x: 10pt, y: 8pt),
+          above: 0.8em,
+          below: 0.9em,
+        )[
+          #text(font: "Liberation Sans", size: 9.2pt, weight: "bold", fill: accent)[#title]
+          #v(3pt)
+          #set text(size: 9.3pt)
+          #body
+        ]
+
+        #let kpi-card(val, label, detail) = box(
+          width: 100%,
+          fill: ice,
+          stroke: (top: 2.2pt + steel, left: 0.4pt + border, right: 0.4pt + border, bottom: 0.4pt + border),
+          radius: 3pt,
+          inset: 6.5pt,
+        )[
+          #set par(justify: false, leading: 0.45em)
+          #text(font: "Liberation Sans", size: 13pt, weight: "bold", fill: navy)[#val] \
+          #v(2pt)
+          #text(font: "Liberation Sans", size: 8pt, weight: "bold", fill: steel)[#label] \
+          #v(1.5pt)
+          #text(font: "Liberation Sans", size: 7.2pt, fill: slate)[#detail]
+        ]
+---
+
+```{=typst}
+#v(-0.4em)
+#callout(
+  "Executive Summary & Scope of Evidence",
+  navy,
+  ice,
+)[
+  This report synthesizes the complete documentary record of the *14th International Conference on the Use of R in Official Statistics (uRos2026)*, hosted by *INSEE* in Paris (18–20 November 2026): *77 repository slide decks*, *20 Google Drive-hosted slide decks*, and the *68-page Book of Abstracts* covering *221 registrations from 33 countries*, 9 pre-conference tutorials, 2 keynotes, 2 EMOS sessions, and 17 parallel tracks across 15 European National Statistical Institutes (NSIs), central banks, Eurostat, OECD, IEA Hamburg, and ministerial statistical services.
+
+  Three overarching conclusions emerge across European official statistics offices:
+  + *Migration has entered its industrial phase.* Pioneer agencies have proven that full proprietary exit is achievable—INSEE eliminated SAS across 1,500 statisticians (≈100 FTE over 3 years), lifting R's share from ≈40% to >95% by December 2025—while newer migrations pair R with sovereign AI coding factories, modern columnar backends (`Parquet`, `Arrow`, `DuckDB`, `data.table`), and automated regression harnesses.
+  + *The decisive bottleneck is organizational, not syntactic.* As ATIH and INSEE independently report, open-source transition is _"20% tools, 80% people"_ and _"language is the least change."_ Sustainable internal R units break down the historic translation wall between IT units and domain statisticians, actively manage Conway's Law, rotate package maintainers to eliminate Single Points of Knowledge (SPOK), and build on cross-NSI European ecosystems.
+  + *Mature R core units converge on five reinforcing pillars:* staged, community-backed upskilling; dual human/sovereign-AI support; minimal-dependency, thoroughly tested modular packages; multi-tempo developer structures (R bubbles, sprints, protected-branch peer review); and whole-system workflow unification through declarative pipelines, configuration-as-data, and single-source Quarto/Shiny frameworks.
+]
+
+#v(0.2em)
+#grid(
+  columns: (1fr, 1fr, 1fr, 1fr),
+  gutter: 8pt,
+  kpi-card(">95% R Share", "INSEE SAS Exit (Dec 2025)", "SAS dropped 60% → 0% across 1,500 statisticians (≈100 FTE, 3 yrs)"),
+  kpi-card("10–20× Faster", "IEA dpeR In-Memory OBF", "15h DB runs replaced; 13,800 lines of artificial-data unit tests"),
+  kpi-card("−95% Time", "PHS phsshiny Paved Road", "Weekly updates cut 6–8h → 20 min; codebase −65% across ≈600 apps"),
+  kpi-card("15k LOC / wk", "ATIH AI Migration Factory", "100k SAS lines translated to R (10× manual) with {datadiff} verification"),
+)
+#v(0.5em)
+```
+
+# Institutional Landscape Captured at uRos2026
+
+The uRos2026 programme provides an unusually clear cross-section of how R is operationalized in European official statistics. Rather than isolated academic prototypes, the slides document live production systems spanning population registers, national accounts, seasonal adjustment, statistical disclosure control (SDC), survey sampling and weighting, business registers, price indices, education and health reporting, and sovereign on-premise AI tooling.
+
+| Institutional Tier | European & International Agencies Represented in uRos2026 Corpus | Signature R Systems & Initiatives Highlighted |
+|:---------|:-----------------------------|:-------------------------------------|
+| **European NSIs (15)** | **INSEE** (FR), **Destatis** (DE), **CBS** (NL), **Statistics Austria** (AT), **ISTAT** (IT), **ELSTAT** (GR), **INE** (ES), **Statistics Norway / SSB** (NO), **Statistics Poland / GUS** (PL), **Statbel** (BE), **STATEC** (LU), **Statistics Denmark / DST** (DK), **ONS** (UK), **SORS** (RS), **INS / Statistics Romania** (RO) | INSEE SAS exit, `utilitR`, `rtauargus`, `ckm`, `IssueTrackeR`, `gustave`, `icarus`; Destatis `Statistant`, `XL2R`, local LLM `sasr` skill, `procR`; CBS `codelist`, `sdcSpatial`, `tmap`, `risq`, Awesome metrics; Statistics Austria `stateasy`, `VIM::vimpute`, `rebalancedNoise`, `BuSuCo`; ISTAT `ReGenesees`, `ARTIC`, `UnitMix`, `SmartSurveyAgent`; ELSTAT `MQA`, BERT+Shiny HITL; SSB `pickmdl3`, PDF LLM editing; DST `loomer`; Statbel `gustave` fork; STATEC `STATEC*`, `Spipe`; ONS `dpmaccount`/`RoLaNDA` |
+| **Central Banks & Economic Institutes** | **Deutsche Bundesbank** (DE), **National Bank of Belgium / NBB** (BE), **KOF ETH Zürich** (with Swiss **FFA** & **SECO**, CH) | `rjdverse` co-maintainership (18+ packages), `stlpro` (CRAN), `koma` Bayesian SEMs & `koma::ets` in Swiss federal production |
+| **Ministerial & Sub-National Official Producers** | **Public Health Scotland / PHS** (UK), **ATIH** (FR), **DREES** (FR), **DEPP** (FR), **SSMSI** (FR), **SSER Ministry of Justice** (FR), **SSP Ministry of Agriculture** (FR), **INED** (FR), **Conseil Départemental de l'Isère** (FR) | PHS `phsshiny`/WRAPd (≈600 apps); ATIH 4-year open-source transition & €110B AI migration; DREES `ProduceR`; DEPP `genproc`; SSMSI monthly delinquency pipeline; SSER `chartegraphique.sser` (`Quarto + Typst`); SSP daily crop yield & Quarto QA |
+| **Supranational & Comparative Benchmarks** | **Eurostat**, **OECD** (Education & Skills), **IEA Hamburg**, **World Bank / UNHCR JDC**, **TurkStat** (TR), **HCP** (MA), **INE Uruguay** (UY), **Statistics Canada** (via EMOS) | Eurostat COSA Grant & UNECE CES 2025 FOSS Principles; OECD `uoe*` 6-package ecosystem & 46 EAG country notes; IEA `dpeR`; WB–UNHCR `samplyr`; TurkStat education Shiny suite & `Forecaster`; HCP `AccScript` & HAKAMA II CPI; INE Uruguay `weightflow` |
+| **EMOS & Academic Partners** | Univ. of Campania "Luigi Vanvitelli" (IT), **ENSAI** (FR), **ASE Bucharest** (RO), Bratislava Univ. of Economics & Business (SK), Aristotle Univ. Thessaloniki (GR), PUEB (PL), UDC (ES), ULB (BE), FHNW (CH), Univ. Ljubljana (SI) | 2 EMOS sessions (6 early-career pipelines co-supervised by ISTAT, Statistics Canada, INSEE); R-GSoC & JStatSoft/R Journal mentorship (Rebecca Killick, Mark van der Loo); Posit (`Quarto`, `Positron`, `tidymodels`, Practical AI keynote) |
+
+: European and international official-statistics institutions represented across uRos2026 slides and Book of Abstracts. {#tbl-landscape}
+
+
+# Common Struggles and Creative Pathways
+
+Across offices of vastly different sizes—from INSEE (1,500 statisticians) and Destatis to smaller national or ministerial statistical units such as STATEC, ELSTAT, SSER, and DEPP—the uRos2026 slides reveal five recurring operational bottlenecks and a rich repertoire of creative, battle-tested technical and organizational pathways to resolve them.
+
+## Exiting Proprietary Legacy Stacks (SAS, SPSS, Excel/VBA, and Desktop GUIs)
+
+### The Struggle
+
+European statistical agencies are exiting legacy proprietary stacks under four converging pressures documented independently by **INSEE** (Lamarche & Rousset), **ATIH** (Guyader & de Canteloube; Simon et al.), **IEA Hamburg** (Moser-Nussgruber & Kowolik), **Destatis** (Jahn; Neutze), and **TurkStat** (Özbek):
+
+1. **Cost and sovereignty:** Escalating commercial license fees and dependence on foreign proprietary vendors clash with public-sector digital sovereignty agendas (ATIH, INSEE, Destatis).
+2. **Talent drought:** Statistics and data-science graduates no longer learn SAS; maintaining legacy SAS codebases makes recruitment increasingly difficult (INSEE, ATIH, IEA Hamburg).
+3. **Paradigm obsolescence:** Legacy desktop tools (`xAct` at Destatis, last updated >20 years ago; Excel/VBA shadow IT mixing data and formulas; SQL-Server + custom GUIs at IEA; Excel + SAS + Toad for Oracle at TurkStat) cannot leverage cloud storage, columnar formats (`Parquet`), modern ML/AI, or reproducible version control.
+4. **Migration risk without a safety net:** Legacy systems frequently span decades with zero automated tests, no Git version control, duplicated scripts, and lost business knowledge. ATIH's calculation engine—allocating **€110 billion/year** in French hospital funding—comprised **300,000+ lines of 25-year-old SAS code** with manual-only testing and "functional grey areas" that could not experience production downtime.
+
+Even when teams commit to R, **semantic mismatches between SAS and R** create treacherous bugs. Distilling lessons from INSEE's 3-year, 100-FTE SAS drop-out project, Pierre Lamarche highlighted four structural pitfalls:
+
+```{=typst}
+#callout(
+  "Pitfall Watch — INSEE's Four Structural SAS-to-R Migration Traps (Lamarche, A5)",
+  amber,
+  amberbg,
+)[
+  + *Missing-value semantics:* In R, `NA` is an absorbing value requiring explicit handling; in SAS, missing values implicitly behave as `0` or `-Inf` depending on context. Literal translation fails—and often exposes long-hidden miscomputations in legacy SAS scripts that statisticians must investigate.
+  + *Code-coupled data-import metadata:* SAS `DATA` steps interleave ingestion code with full variable-typing metadata. Migrating cleanly requires separating metadata into open formats (e.g., JSON), reducing code volume and improving interoperability.
+  + *Loose SAS macro functions:* SAS macros perform text substitution in loosely structured ways that translate poorly line-by-line; they must be refactored into explicit R functions, `apply`/`purrr` patterns, or mainstream packages.
+  + *Row-wise vs. columnar/long thinking:* SAS encourages row-by-row processing over wide arrays of suffixed variables (`var_1`, `var_2`, ...). Idiomatic R requires pivoting to *long format* and eliminating variable suffixing.
+]
+```
+
+Migration difficulty is also sharply asymmetric across statistical domains. At **Statbel** (Belgium, Delclite), replacing SAS `CALMAR` with INSEE's `{icarus}` was fast because the logical interface matched, whereas replacing SAS `POULPE` with `{gustave}` forced statisticians *"back to the formulas"* because custom variance wrappers demanded advanced R and survey theory.
+
+### Creative Pathways
+
+* **Firm deadlines paired with objective telemetry (INSEE):** After 15 years of low-key voluntary sensibilisation without an exit date, INSEE's Summer 2022 mandate set a hard end-2025 exit for all statistician-maintained SAS processes. Tracking two KPIs weekly—distinct SAS users and language share on data-science platforms plus a conversion burn-up chart—drove weekly SAS users from ≈550–600 (Jan 2021) to **0 by 22 December 2025**, with R crossing 50% in mid-2022 and reaching **>95%** (Python remaining ≈3–4%).
+* **AI-assisted "modernisation factories" verified against historical outputs (ATIH & Destatis):**
+  * **ATIH / ThinkR / Theodo** turned historical production tables into an automated verification oracle. They built and open-sourced **`DATALineage`** (rebuilding processing graphs backward from output datasets) and **`{datadiff}`** (YAML-configured column-level tolerance comparisons via `pointblank`, e.g., `numeric_abs = 0.01`, catching a one-cent discrepancy). An agentic loop (Claude Opus 5.5) translates tasks to R, ships code into ATIH's isolated secure environment to test against real historical data, iterates on test reports until convergence, and runs a post-processing agent to generate functional test harnesses and onboarding docs. Result: **100,000 lines mapped and translated**, **15,000 business lines/week**, **10× faster** than manual migration.
+  * **Destatis (`XL2R`, Jahn)** paired Anthropic's `xlsx` skill with `OpenCode` + Claude Sonnet 4.6 (subsequently reproduced on Destatis's internal R-Server / KIPITZ) to transpile Excel/VBA workbooks into runnable R/Shiny apps. Strictly separating reusable generic rules (`Agent.md`) from local business context (`README.md`) yielded **5/5 successful PoC migrations** in **10–30 minutes** at **€5–20 per workbook**; complex workbooks are best split into independent migration packages.
+* **Legacy-familiar syntax crosswalks to reduce cognitive friction:** **World Bank–UNHCR's `{samplyr}`** (Dicko) provides an explicit 1-to-1 grammar mapping from SAS `PROC SURVEYSELECT` and SPSS `CSPLAN` (`STRATA` → `stratify_by()`, `CLUSTER` → `cluster_by()`, `SIZE`/`/MOS` → `draw(mos = ...)`). **Destatis's `{procR}`** (Saidani & Tran) deliberately mirrors SAS `PROC` procedures and SAS "formats" (extended with explicit hierarchies) plus formula layout (`+`, `*`) to eliminate manual Excel header formatting in the German microcensus.
+* **Strategic wrapping instead of costly rewrites:** When legacy engines are mathematically precise or deeply embedded, agencies wrap rather than rewrite. **ULB's ANSECH R wrapper** (Mélard) exposes a 50-year-old 128-bit quadruple-precision GNU Fortran time-series engine (using Chandrasekhar recursions) through three R modes (Demo, Interactive—converted from 1982 Basic with ChatGPT—and procedural `ANSECHA()` matching `stats::arima()`). **INSEE's `{rtauargus}`** wraps Java-based $\tau$-Argus in R batch pipelines, and **Morocco HCP's `AccScript`** (Taleb) puts a readable R domain-specific language (DSL) over an existing ERETES-style national accounts system to gain reproducibility and cell-level audit logs without replacing core software.
+
+## Confidentiality, Sovereignty, and Safe AI Integration
+
+### The Struggle
+
+Official statistics offices face an acute paradox with generative AI: LLMs promise huge gains in legacy migration, metadata auditing, text coding, and document extraction, yet **confidential microdata, sensitive production code, and statistical metadata cannot be sent to external cloud APIs**. Simultaneously, uRos2026 speakers exposed four serious AI failure modes when left unchecked:
+
+* **Premature completion over statistical skepticism:** Keynote speaker **Simon Couch** (Posit) warned that frontier LLMs are optimized to push tasks to completion rather than pause, question assumptions, or sit with uncertainty—the exact habits required in official statistics.
+* **Statistical reasoning errors and data leakage:** Across four controlled time-series experiments on Serbian Labour Cost Indices, **SORS** (Suzić) documented four concrete LLM failures: missing package dependencies (`uroot`/`dplyr`), **data leakage** (running stationarity/seasonal tests on the full sample rather than the training split), superficial inference (skipping HAC corrections and misinterpreting lag-4 ACF = 0.347), and falsely attributing a 38.5% seasonal ARIMA RMSE gain to the LLM.
+* **"Plausible but wrong" extraction traps & API bottlenecks:** Extracting pension costs from **1,642 scanned PDF annual reports (10–600 pages)** at **Statistics Norway** (Bjørkholt et al.) risked silently mixing parent vs. group totals, comparative years, or unit scales (whole currency vs. thousands/millions), while GPT and Gemma hit file-size caps and cloud APIs suffered timeouts.
+* **Local inference latency on CPU hardware:** At **ELSTAT** (Pierrakou, Spiliopoulou & Molfetas), running local Ollama LLMs on standard CPUs took **30–150 seconds per metadata field**, rendering bulk automatic checking unusable.
+
+### Creative Pathways
+
+* **Workload-matched on-premise GPU inference (Destatis, Fischer):** Rather than deploying a single oversized model, Destatis runs a unified `LiteLLM` routing layer on existing hardware (`2 × RTX A6000`, 48 GiB each per host): two W4A16 replicas of `Qwen3.8 27B` (14 GB on disk, 56k context) deliver **162.4 tokens/s** weighted throughput for short-context interactive coding, while a dedicated second host runs `Qwen3.8 Flash Next` (168 GB W4A16 across 2 GPUs + **130 GB RAM for n-gram offloading**, up to **262k context**) for large legacy files where the 27B model degrades to 19.78 tokens/s.
+* **Strict data/model isolation & artificial test data:** **ATIH** runs migrated code against real hospital data exclusively inside its secure perimeter, returning only pass/fail test summaries to the external model. **IEA Hamburg** runs all **13,800 lines of `dpeR` unit tests** purely on artificial examples, allowing AI coding agents to write tests and fix bugs directly in RStudio with zero exposure of confidential survey microdata.
+* **Two-pass evidence-backed multimodal pipelines (Statistics Norway):** For PDFs >100 pages, Statistics Norway runs a low-resolution Pass 1 to locate the 3–8 relevant pages followed by full-resolution Pass 2 extraction (`Gemini 3.8 Flash`), cutting token costs by **≈40%** (≈43% on long pilot reports). Prompting conservatively—requiring exact page numbers and verbatim quotes, and leaving fields blank when uncertain—yielded **95% agreement (60/63)** on unit-stated reports, **corrected 4 human errors** in 235 manually audited 2023 reports, processed 1,642 reports in **11h 53m** (20 workers) for **≈$32 (≈$0.02/report)**, and cut human effort by **≈82%** (≈350 h → ≈72 h).
+* **Confidence-stratified human-in-the-loop (HITL) architectures (ELSTAT & INSEE):**
+  * **ELSTAT** (Lykos et al.) bridges fine-tuned Python Multilingual BERT to an R Shiny HITL application via `reticulate` for **500,000+ annual text records** (ICD-10, NACE, ISCO). Stratifying by confidence ($\ge 90\%$ auto-accept, $50\text{–}89\%$ rapid review with a **Top-5 dropdown** where accuracy jumps from ≈78% Top-1 to **>96% Top-5**, $<50\%$ strict manual) cuts manual review to **<30%** while feeding human corrections into an active-learning loop.
+  * **INSEE** (Coltier) built an R monitoring app for non-expert SILC survey managers to calibrate ML auto-coding thresholds—explicitly modeling the point at which *human coder error rates* cause extra manual rework to worsen rather than improve final data quality.
+  * **ELSTAT's MQA** handles local CPU latency by launching Ollama on-demand per field in a background `callr` process, clearly separating AI suggestions from deterministic rules, and instructing the model to emit `[fill in: ...]` placeholders instead of fabricating statistical facts.
+
+## Data Scale, Heterogeneous Schemas, and Computational Bottlenecks
+
+### The Struggle
+
+Statistical production pipelines routinely confront massive register or customs tables (10M–100M+ rows), fragmented legacy databases, schema drift across hundreds of annual files, slow external solvers, and incomplete hierarchical classifications.
+
+### Creative Pathways
+
+* **Stateless In-Memory "One Big File" (OBF) Engineering (IEA Hamburg):** Legacy TIMSS/ICCS processing fragmented **840,000 students, >23,000 schools, and >10,000 variables (>8 billion data points)** into ≈40,000 SQL-Server tables, causing **15-hour overnight runs** and trapping staff in a 28,000-line GUI. Replacing this with stateless in-memory `data.table` pipelines consolidated by respondent level (`dpeR`) achieved a **10–20× speedup** on standard workstations (no clusters), cut core code from **12,000 → 4,000 lines**, study scripts from **15,000 → 6,500 lines**, and GUI maintenance from **28,000 → 0 lines** (replaced by RStudio).
+* **Columnar Arrow / DuckDB / Parquet & Fastverse Stacks:**
+  * **Destatis** (Hauke) benchmarked a regression on **67 million observations (314 GB)** stored in Parquet: **5.5 seconds** with `Arrow` and **11.8 seconds** with `DuckDB`.
+  * **INSEE** (Hiverlet) demonstrated pairing `duckdb` + `dplyr` + `arrow` with the standalone DuckDB CLI to demystify out-of-memory execution for analysts; **Conseil Départemental de l'Isère** (Chosson) migrated **113 months (>87,000 beneficiaries)** of monthly CAF XML benefit files into grouped Parquet via an internal `arrow` + `data.table` + `tidyverse` package.
+  * **Statistics Denmark's `{loomer}`** (Kashnitsky, Data Science Lab) harnesses the **Fastverse** (`collapse`, `kit`, `clock`, `fastymd`, `stringfish`, `data.table`, `nanoparquet`) to build cohorts and population-on-a-date tables rapidly over the Danish *Lifelines* register (**9.47M unique persons, 10.42M segments, 1986–2025**).
+  * **INE Spain** (Campandegui García & Maestro López) developed in-house **`fastReadfwf`** paired with `data.table` and `validate` to ingest and semi-automatically edit **>100 million annual customs records (120 files/year)** for Economy-Wide Material Flow Accounts, routing only high-influence outlier groups to manual review.
+* **Algorithmic & Mathematical Acceleration Inside R:**
+  * **INSEE `rtauargus` v1.3.4** (Desclodure): Vectorizing common-cell detection with `rowSums()` and single-pass selection cut protection of **100+ linked Eurostat ICT tables** with non-nested hierarchies from **≈22 hours to ≈2 hours (≈11× speedup)**.
+  * **ISTAT `ARTIC`** (Toti & Filippini): Proving minimum-change Fellegi–Holt error localization invariance under **Edit-Induced Equivalence Classes (EIEC)** collapsed large category sets (e.g., 21 sectors → 3 classes) prior to `errorlocate::locate_errors()`, unblocking production datasets that previously hung for hours.
+  * **ONS CAPS Hub** (Ward): Benchmarking Bayesian/optimization demographic account reconciliation across **318 Local Authorities** exposed stark solver gaps for a 1-year national run—`RStan` (≈1 month) vs. Particle Filters (≈12 hours) vs. `TMB`/`quadprog` (≈30–40 min) vs. **`osqp` (≈5 minutes)**—guiding production backend choice.
+  * **Statistics Austria `rebalancedNoise`** (Meindl) and **Deutsche Bundesbank `stlpro`** (Ollech): Embedding `Rcpp`/OpenMP C++ kernels (with `xxhash` caching in `rebalancedNoise`) preserves idiomatic R APIs while achieving production throughput and cutting safe-cell noise MAPE by **33.2%**.
+* **Taming Schema Drift & Incomplete Hierarchies:**
+  * **DEPP, French Ministry of Education (`genproc`, Rakotomalala):** Solved growing researcher data-preparation demand across hundreds of inconsistently named `.sas7bdat`/`.csv` files under static staffing using a **"Template and Function"** Excel mask passed to `purrr::pmap()` inside `tryCatch()`, isolating per-file failures and archiving the mask + checksums as an auditable delivery log.
+  * **OECD (`uoeaggregate`, Kis & Lee):** After a Year-1 layer-by-layer aggregation design collapsed on real UOE finance data (>2,000 hierarchies/year across ≈40 countries), Year 2 separated statistical logic from computation via **direct aggregation with "proxy contributions"** and structured coverage flags (`W` includes / `R` excludes), eliminating manual Excel fixes and **tripling automatically generated traceable quality notes** while scaling seamlessly from 3 to 30 sheets.
+  * **Destatis Business Register Linkage (Hajiyev & Nölting):** To implement Germany's *Once-Only* principle linking ≈3,000 Bundesbank/FFSA records to ≈6M business register records without unique IDs (deterministic match only ≈60%), combined ICU regex normalization, data-driven string-metric selection (Jaro–Winkler for name/city, normalized Levenshtein for street), and a 6-feature `randomForest` achieving **98.7% top-1 accuracy (592/600)** and cutting clerical review to 1.3%.
+
+## Silent Statistical Bugs, Black-Box Wrappers, and Reproducibility Gaps
+
+Several uRos2026 talks sounded an urgent alarm: **moving to R does not automatically yield correct or reproducible official statistics** unless statistical validation and environment pinning are engineered in.
+
+* **The 74% script failure baseline:** Romain Lesur (INSEE) cited empirical evidence (Trisovic et al. 2022) that **74% of R scripts deposited on Harvard Dataverse fail on first run**—demonstrating that sharing scripts without `renv`, `rv`, `rocker`, or `rix` environment management fails institutional reproducibility standards.
+* **Silent bounded-calibration failures:** A 500-run Monte Carlo comparison of 7 R calibration packages by **Statistics Poland / PUEB** (Szymkowiak & Wilak) showed that while packages agree without bounds, under `[L, U]` bounds **`survey` is the only package that never returns wrong weights** (failing safely when infeasible). `sampling` and `ReGenesees` returned invalid weights on infeasible draws (26% wrong at `[0.8, 1.25]`, $n=500$), while **`laeken` and `icarus` silently ignored bounds for linear and raking even when feasible solutions existed** (57% wrong at `[0.7, 1.5]`; 97% wrong at `[0.8, 1.25]`).
+* **Silent survey-variance traps:** **Dan & Boboc** (ASE Bucharest) warned that filtering a data frame *before* calling `survey::svydesign()` silently corrupts standard errors without warning; **Ferreira** (INE Uruguay, `weightflow`) proved via simulation that treating nonresponse/calibration steps as fixed **overstates variance by 9–52%** (and collapses 95% CI coverage to 42% in non-probability settings); **Statbel** (Delclite) noted passing cumulated instead of conditional weights silently corrupted `gustave` variance wrappers.
+* **Univariate & model-based editing blind spots:** **DREES's `{ProduceR}`** (Reduron) replaces "needle in a haystack" manual exploration of 3M-row tables with `chi2_find()` and `toc()`; **ISTAT** (D'Orazio et al.) pairs `UnitMix` with Extended Isolation Forest (`isotree`) leave-one-variable-out stability diagnostics; **Oancea & Alexandru** apply a **3-of-5 ensemble consensus** across 301 EU NUTS-2 regions (flagging 8 consensus regions, 2.66%) under the rule *"ANOMALY $\neq$ DATA ERROR"*.
+* **SDC dilemmas under multi-table & spatial releases:** **INSEE's `{ckm}`** (Lemaire) solves over-perturbation of large cells via Jamme's stacked transition matrix; **Statistics Austria's `rebalancedNoise`** (Meindl) solves infeasible cell suppression across overlapping NACE classifications while preserving exact additivity; **CBS's `sdcSpatial`** (de Jonge) introduces `protect_wavelet()` via 2D discrete wavelet transforms to combine quadtree adaptivity with smooth density surfaces.
+
+## Dissemination Bottlenecks, Shiny App Sprawl, and Accessibility Compliance
+
+As R succeeds inside an organization, a "second-wave" struggle emerges: uncontrolled proliferation of bespoke Shiny apps, slow print/editorial handoffs, and strict public-sector web accessibility rules.
+
+* **Public Health Scotland's 600-app sprawl (Gribben, McBride & McCreath):** Rapid grassroots Shiny adoption created **≈600 deployed apps** (≈150 active, 300+ annual publications across ≈600 analysts) against **365 compliance requirements across 8 categories** (Accessibility, Governance, Metadata, Content, Data, Design, QA, Software). A May 2026 internal survey ($n=38$) found staff spent **50% of their time fixing issues and testing** and **<10% felt confident applying or testing accessibility**. Building the declarative **`phsshiny`** "paved road" cut the Vaccine Preventable Diseases app from 50 → 21 scripts (−58%), ≈17k → ≈6k LOC (−65%), 360 → ≈60 charts (−85%), load time ≈40 s → ≈2 s (−95%), and weekly updates from **6–8 hours → 20 minutes (−95%, saving ≈40–50 analyst-days/year)**.
+* **Print-ready briefs & corporate Word/CMS compliance:** **SSER (French Ministry of Justice, Marsal & Allard)** built `chartegraphique.sser` (`R Markdown + pagedown`, transitioning to **`Quarto + Typst`**) with explicit layout escape hatches (`\newcolumn`, `{.tight-spacing}`), delivering **15 print-ready issues** of *Infos Rapides Justice* since 2025 and eliminating 15 outsourced layout contracts. **OECD** (Caldas & Ilizaliturri) automated **46 country notes** for *Education at a Glance* by combining parameterized Quarto with `{officer}` Word styling/CMS ingestion, **Git Markdown diffs** for three rounds of country delegate feedback, and **Quarto Lua filters** to reorder sections for launch events.
+* **Rapid crisis visualization & automated social dissemination:** **Statistics Poland** (Grabarczyk) delivered an interactive 2024 agricultural flood-damage Shiny map using confidentiality-preserving synthetic points (EPSG:2180), precomputed KDE RDS rasters, and `leafletProxy`; **Dublin City University** (Dupre) automated accessible CSO Ireland charts on Bluesky via GitHub Actions (`csoie_bot`, zero local server hosting); **ELSTAT's MQA** injects SIMS quality audit findings directly as **native Word margin comments** inside authors' `.docx` files.
+
+| Struggle Domain | Core Failure Mode | Creative Pathway in uRos2026 | Flagship Agencies |
+|:---|:---|:---|:---|
+| **Proprietary SAS / VBA Exit** | High cost, hiring gap, 4 SAS→R traps, no test safety net | Hard exit deadline + burn-up KPIs; AI factories (`DATALineage`, `{datadiff}`, `XL2R`); syntax crosswalks (`samplyr`, `procR`) | INSEE, ATIH, Destatis, Statbel, TurkStat |
+| **Confidentiality & AI Risk** | Microdata leakage, hallucinations, data leakage, CPU latency | On-prem `LiteLLM`+`vLLM` dual-model GPUs; air-gapped loops; artificial test data; 2-pass quote-backed PDFs; HITL confidence tiers | Destatis, ATIH, IEA, SSB, ELSTAT, SORS |
+| **Scale & Heterogeneity** | 15h DB runs, 100M-row I/O, schema drift, solver hangs | Stateless OBF `data.table`; `Parquet`/`Arrow`/`DuckDB`/Fastverse; EIEC math reduction; `osqp`; Excel mask (`genproc`); proxy aggregation | IEA, Destatis, DST, INE, ISTAT, ONS, DEPP, OECD |
+| **Silent Bugs & Opacity** | 74% script failure, silent bound/SE bugs, opaque wrappers | `renv`/containers; `inspect_wrapper()` HTML; `step_assert()` gates; SHA receipts; `codelist` strict errors; Monte Carlo audits | INSEE, Statbel, CBS, Poland, INE UY, WB–UNHCR |
+| **Dissemination & App Sprawl** | 600 unstandardized apps, accessibility gaps, manual layout | Declarative `phsshiny` paved road; `Quarto + Typst` & `{officer}` + Lua filters; native Word margin comments; precomputed Shiny layers | PHS, SSER, OECD, ELSTAT, Poland, DCU |
+
+: Synthesis matrix of recurring struggles, creative pathways, and European reference agencies from uRos2026. {#tbl-struggles}
+
+
+# Organization of Internal R Units and Lessons from European Practice
+
+A central question for statistical directors is not merely *which* R packages to adopt, but **how to organize people, authority, and ownership** around R inside an official statistics office. The uRos2026 slides reveal five distinct—and often complementary—organizational archetypes operating across Europe.
+
+## Five Organizational Archetypes Observed Across Europe
+
+| Archetype | Structural Anatomy | Real-World Examples at uRos2026 | Primary Strength & Key Risk |
+|:---|:---|:---|:---|
+| **1. Enterprise Transition Governance + Catalysts** | Senior Steering Committee + Monitoring Committee + departmental liaisons + regional feedback network + dedicated change **"catalysts"** + external coaches. | **INSEE** (SAS exit, 1,500 staff); **ATIH** ("alternatives" project, 140 staff, 4-year roadmap). | **Strength:** Breaks institutional inertia across silos. **Risk:** High coordination load; must transition into permanent BAU support post-exit. |
+| **2. Central Platform / Methodology Core** | Dedicated Data Science, RSE, Methodology, or IT Strategy unit owns shared infrastructure, frameworks, and foundational packages; domain divisions own data and statistical content. | **Public Health Scotland** (Data Science + WRAPd); **Statistics Austria** (Center Methods); **CBS** (RSE & R&D); **ISTAT** (DCME); **DST** (Data Science Lab); **ONS** (CAPS Hub); **INSEE** (DMCSI, National IT Dev Service). | **Strength:** Eliminates duplicated boilerplate; scales compliance & quality. **Risk:** Disconnect from production realities unless co-designed with domain pilots. |
+| **3. Blended "Two Teams, One Language" Squads** | Dissolves intermediary non-domain software units; R package developers and domain data managers/statisticians work in one language as a joint product team. | **IEA Hamburg** (`dpeR` devs + data managers); **SSER** (tooling specialist + penal statisticians); **Destatis** (microcensus `{procR}`, Business Stats linkage); **TurkStat** (Education Statistics Group). | **Strength:** Rapid feedback loops; domain-authentic tools. **Risk:** Local solutions may stay siloed unless promoted agency-wide. |
+| **4. Federated Shared-Ecosystem Teams** | Multiple domain teams co-own a modular multi-package pipeline with protected Git branches, joint decision-making, and **rotating maintainers**. | **OECD Directorate for Education & Skills** (`uoeenv`–`uoemap` across 6 questionnaires, 40+ countries). | **Strength:** Resilience against SPOK; cross-team mobility. **Risk:** High upfront coordination & negotiation cost (`C_entry`, `C_change`). |
+| **5. Cross-NSI European Co-Maintenance & Talent Consortia** | Multi-agency ownership of shared suites under Eurostat/UNECE governance, plus upstream PRs and university EMOS co-supervision. | **Eurostat COSA / `rjdverse`** (INSEE 13, NBB 4, BBk 1 pkgs); **`sdcTools`** (Destatis, AT, FR, NL, SE); **Statbel → INSEE** (`gustave` PR); **AIML4OS**; **EMOS** (ISTAT, StatCan, INSEE). | **Strength:** Multiplies engineering capacity beyond any single NSI's budget. **Risk:** Requires clear maintainer expectations and international alignment. |
+
+: Five organizational models for internal R units observed across European official statistics offices at uRos2026. {#tbl-org-models}
+
+## Six Organizational Lessons Drawn from European Experience
+
+### Lesson 1: "20% Tools, 80% People" and "Language Is the Least Change"
+
+Both **ATIH** (Simon et al.) and **INSEE** (Lamarche & Rousset) independently converged on the same diagnosis: replacing software syntax is the easiest part of the transition. Moving to R reshapes **professional identity** and **work organization**. At ATIH, the traditional binary of *engineer / statistician* fractured into five distinct competencies—*data scientist* (model), *data analyst* (analyse), *data engineer* (integrate), *DBA* (administer), and *project manager* (orchestrate). At INSEE, modernization shifted statisticians' daily practices decisively toward IT engineering (versioning, reproducibility, managing technical debt).
+
+*Operational takeaway:* Build on statisticians' domain authority rather than undermining it. ATIH paired classic steering committees and departmental leads with a novel role—**catalysts** (*"scout, dig in, test, propose, shake things up"*)—involved experienced staff early in defining participatory coding standards, and deployed **external non-technical coaching** from Year 1 (including space for *"letting off steam"*).
+
+### Lesson 2: Voluntary Acculturation Prepares the Ground, but Firm Deadlines Finish the Job
+
+INSEE's trajectory (Lamarche & Rousset) is an instructive natural experiment. For **15 years**, INSEE invested in R training and secure hosting infrastructure (`onyxia.sh`) without setting a SAS exit date—achieving acculturation (reaching ≈40% R share by early 2021) but leaving ≈60% of processes in SAS. Only the **Summer 2022 executive commitment** to a firm end-2025 deadline, backed by a steering committee, a monitoring committee, a management liaison in every direction, a regional escalation network, and transparent weekly telemetry, drove SAS to zero in three years.
+
+### Lesson 3: Eliminate the Translation Wall Between Software Units and Domain Statisticians
+
+**IEA Hamburg** (Moser-Nussgruber & Kowolik) offered a cautionary institutional history: 20+ years ago, data managers wrote their own SAS scripts; as complexity grew, maintenance was transferred to a separate software unit that built an SQL-Server back-end and custom GUI. Although skilled engineers, the software unit lacked domain knowledge—creating two teams speaking *"different languages,"* black-box debugging, and slow change-request ping-pong.
+
+Moving to R allowed IEA to remove the intermediary layer: R developers build `dpeR` and data managers script study pipelines **in the same language**. Crucially, IEA institutionalized a **controlled release valve**: under publication deadlines, trained data managers write immediate local forks (`fn.*`) of missing `dpeR` features, which remain visible in Git and are formally reconciled into core `dpeR` after publication. Backed by 13,800 lines of unit tests, *"anyone can change any piece of `dpeR` code,"* transforming lone coders into a collaborative engineering team.
+
+### Lesson 4: Respect Conway's Law, Price Coordination Costs, and Rotate Maintainers
+
+**OECD's Directorate for Education and Skills** (Lee & Normandeau) formalized the exact economic trade-off of centralizing workflows across $X$ statistical questionnaires into a shared 6-package ecosystem (`uoeenv` → `uoemap`):
+
+$$\text{Net Value} = \sum_{t} B_t(X) - C_0 - C_{\text{entry}}(X) - C_{\text{change}}(X)$$
+
+where $C_0$ is the one-time migration and upskilling cost (Git, functions, refactoring), $C_{\text{entry}}(X)$ is the onboarding cost for each additional questionnaire, $C_{\text{change}}(X)$ is the ongoing negotiation cost of shared changes, and $\sum_t B_t(X)$ represents recurring economies of scale (*"a fix in one place is a fix everywhere"*). Four crisp organizational lessons followed:
+
+1. **Set a shared vocabulary early:** Lexical ambiguity across teams (e.g., what *"questionnaire"* precisely refers to) inflates collaboration costs.
+2. **Incremental development $\neq$ incremental integration:** Mixing legacy scripts with new centralized pipes creates fragile interaction effects (*"Centralisation = once in, all in"*). Build and validate modules incrementally, then cut over via **parallel end-to-end pipelines**.
+3. **Shift hiring and training from "coding" to "communicating about code":** Shared ownership demands pull-request literacy, clear issues, and joint trade-off negotiation.
+4. **Rotate package maintainers deliberately:** Rotating maintainer duties across staff circulates tacit knowledge, improves onboarding, enables cross-team mobility, and directly immunizes the office against **Single Point of Knowledge (SPOK)** risk—echoing keynote speaker **Rebecca Killick's** warning (citing xkcd #2347) that **succession planning** is a core pillar of sustainable software.
+
+### Lesson 5: Enforce a Clean Boundary Between Platform Engineering and Domain Content
+
+**Public Health Scotland** (Gribben et al.) articulated an organizational principle equally applicable to every European NSI: *"Teams own their data and content. The organisation owns how products are shared."* Central Data Science teams should not rewrite domain analyses, nor should domain analysts each reinvent WCAG 2.2 accessibility, cookie banners, governance metadata, or corporate branding. Embedding domain teams (like PHS's Vaccine Analytics or SSER's penal statisticians) as day-one co-designers ensures central frameworks fit real production constraints while providing documented **"escape routes"** (custom Shiny/JS hooks in `phsshiny`; layout overrides in `chartegraphique.sser`) for edge cases.
+
+### Lesson 6: Treat Cross-NSI Co-Maintenance and EMOS as Force Multipliers
+
+No single European NSI needs to build an entire statistical software stack alone. uRos2026 showcases a maturing **European statistical open-source division of labour**:
+
+* **Multi-NSI package suites:** Under the Eurostat **COSA** grant, `rjdverse` (18+ packages) splits maintainership cleanly across **INSEE (13 packages)**, **NBB (4 packages)**, and **Deutsche Bundesbank (1 package)**, with coordinated hands-on and progress meetings (Frankfurt, Madrid). Similarly, **`sdcTools`** links Destatis (`ptable`), INSEE (`ckm`, `rtauargus`), Statistics Austria (`cellKey`, `rebalancedNoise`, `sdcTable`), CBS (`sdcSpatial`), and Statistics Sweden.
+* **Adopt, extend, and upstream:** **Statbel** adopted INSEE's `icarus` and forked `gustave` to build multistage production extensions (`qvar_ms()`, `inspect_wrapper()`) with a **planned pull request back to INSEE**; **STATEC** embeds `icarus` inside `STATECweighting`; **French Ministry of Agriculture** evaluates **ISTAT's `ReGenesees`**; **Statistics Austria's `BuSuCo`** unifies Dutch, French, Norwegian, and Swiss business survey coordination systems in one package; **CBS's `codelist`** originated from a **uRos2018 hackathon** between CBS, IT.NRW (Germany), and NSTAC (Japan).
+* **The EMOS talent pipeline:** Co-supervising **European Master in Official Statistics (EMOS)** theses and internships (e.g., **ISTAT** co-supervising Univ. of Campania MSc students on `SmartSurveyAgent` and One Health; **Statistics Canada** hosting an **ENSAI** EMOS intern under UN HLG-MOS ASCENT; **INSEE** supervising junior methodologists on `CASSAVA`) feeds offices with graduates already fluent in unit-tested, MD5-verified, reproducible R pipelines.
+
+
+# Building the Five Pillars of an Internal R Core Unit
+
+Drawing directly on operational blueprints presented at uRos2026, an internal R core unit achieves lasting impact when it builds five mutually reinforcing pillars anchored by executive governance and European open-source standards.
+
+```{=typst}
+#figure(
+  kind: image,
+  supplement: [Figure],
+  block(width: 100%, inset: 4pt)[
+    #set text(font: "Liberation Sans")
+    #set par(justify: false, leading: 0.45em)
+    // Top Governance Banner
+    #box(width: 100%, fill: navy, radius: 3pt, inset: (x: 10pt, y: 6pt))[
+      #align(center)[
+        #text(size: 8.8pt, weight: "bold", fill: white)[INSTITUTIONAL GOVERNANCE & STRATEGY] \
+        #text(size: 7.5pt, fill: rgb("#CBD5E0"))[Executive Mandate · Steering & Monitoring Committees · Departmental Liaisons & Catalysts · UNECE CES 2025 FOSS Principles]
+      ]
+    ]
+    #v(4pt)
+    // Five Pillars Grid
+    #grid(
+      columns: (1fr, 1fr, 1fr, 1fr, 1fr),
+      gutter: 5pt,
+      ..((
+        ("1. Teaching &\nUpskilling", "Staged 4-yr curriculum\nutilitR open books\nSAS-pitfall modules\nEMOS & Day-0 tutorials\nLow-code on-ramps"),
+        ("2. User Support &\nSovereign AI", "IssueTrackeR analytics\nNon-tech + tech coaching\nOn-prem LiteLLM/vLLM\nDomain Coding Skills\nHITL review guardrails"),
+        ("3. Package Eng. &\nMaintenance", "Minimal dependencies\nArtificial-data unit tests\nRSE productionization\nSelf-auditing HTML/JSON\nAwesome quality metrics"),
+        ("4. Developer\nStructures", "R bubbles (45m) & sprints\nProtected-branch PRs\nfn.* fork reconciliation\nInternal R-Usergroups\nCOSA / rOpenSci / R Journal"),
+        ("5. Unified\nWorkflows", "WRAPd 4-level ladder\nConfig & rules as data\nParquet/DuckDB/data.table\nQuarto+Typst / phsshiny\nrenv & GSBPM alignment"),
+      ).map(((h, b)) => box(
+        width: 100%,
+        fill: ice,
+        stroke: (top: 2.2pt + steel, left: 0.4pt + border, right: 0.4pt + border, bottom: 0.4pt + border),
+        radius: 3pt,
+        inset: 6pt,
+      )[
+        #align(center)[#text(size: 7.8pt, weight: "bold", fill: navy)[#h]]
+        #v(3pt)
+        #line(length: 100%, stroke: 0.4pt + border)
+        #v(3pt)
+        #text(size: 7pt, fill: ink)[#b]
+      ]))
+    )
+    #v(4pt)
+    // Bottom Shared Foundation Banner
+    #box(width: 100%, fill: rgb("#EDF2F7"), stroke: 0.5pt + border, radius: 3pt, inset: (x: 10pt, y: 5pt))[
+      #align(center)[
+        #text(size: 7.8pt, weight: "bold", fill: navy)[SHARED INFRASTRUCTURE & EUROPEAN ECOSYSTEM] \
+        #text(size: 7.2pt, fill: slate)[Posit Workbench / Positron / Onyxia · Git Forge & CI/CD · Internal CRAN / R-universe · Cross-NSI Suites (rjdverse, sdcTools, gustave, ReGenesees)]
+      ]
+    ]
+  ],
+  caption: [Five-pillar operating architecture of a mature internal R core unit, synthesized from European NSI practices at uRos2026.]
+)
+```
+
+## Pillar 1: Teaching, Upskilling, and Talent Pipelines
+
+As **Romain Lesur** (INSEE) emphasized, NSI statisticians share the classic profile of R's core community: **"scientists first, programmers second"**—domain experts who already master statistics and economics, and who thrive when pedagogy lowers the psychological and technical cost of programming. Applicable uRos2026 practices span five layers:
+
+1. **Staged, non-hierarchical multi-year curricula (ATIH & IEA):** Rejecting rigid skill ladders (*"No rungs, just tools"*), ATIH sequenced training across four years: *Year 2* (R for beginners, good practices) → *Year 3* (Git, package development) → *Year 4* (functional programming, `{targets}`, OOP, supervised coding, masterclasses), blending internal champions with specialist external trainers (e.g., ThinkR). IEA Hamburg similarly moved data managers—including its Data Management Lead—from zero R knowledge to writing study pipelines and contributing package fixes within two years.
+2. **Open, reproducible internal handbooks built as code (INSEE `utilitR`):** Following R's literate-book tradition (`bookdown` / `Quarto`), where *"the code in the book runs when the book is built,"* INSEE built **`utilitR`** (2020) collaboratively with staff as an open, living internal reference. Complementing this with an air-gapped Markdown **`llm-wiki`** curated by a `librarian` agent (Destatis `Statistant`) keeps institutional guidance searchable for both humans and coding assistants.
+3. **Targeted legacy-pitfall and statistical-safety modules:** Effective NSI curricula explicitly teach *where statisticians get burned*: INSEE's 4 SAS-to-R traps (NA absorption, metadata decoupling, macro refactoring, long format), `survey` design-object subsetting before filtering (Dan & Boboc), verifying calibration equations and $g$-factor bounds (Szymkowiak & Wilak), and SAS/SPSS→R syntax crosswalks (`samplyr`, `procR`).
+4. **Pedagogical design inside tools & low-code on-ramps:**
+   * **Destatis** (Neutze) equips non-programmer graphics staff with concise **<100-line `ggplot2` + `patchwork`** reference recipes replacing legacy `xAct`.
+   * **INSEE's `CASSAVA`** (Delaune) emits an **HTML pedagogical guide** alongside SSA decomposition objects so users learn parameter diagnostics as they run code.
+   * **ELSTAT's MQA** embeds plain-language ESS SIMS guidance into its bilingual self-check UI, turning quality assurance into continuous capacity building across 24 national agencies.
+   * **Statistics Austria (`stateasy`)**, **TurkStat** (one-click Shiny apps), **Statistics Poland / World Bank** (*EU Poverty Mapping App*), and **Christiansen (`ILSAready()`)** intentionally design simplified entry functions for less experienced R users.
+5. **External curriculum alignment & early-career pipelines:** The 9 uRos2026 Day 0 tutorials provide a ready-made blueprint for an NSI core syllabus: ML (`RMLUtils`, INE Spain), SHAP explainability (Pyranhia), Positron + AI/`querychat` (Posit), tabular SDC (`rtauargus`, INSEE), accessible cartography (`tmap` v4/`cols4all`, CBS; `sf`/`mapsf`, INSEE), tidy survey weights (RTI/Posit), and official classifications (`codelist`, CBS). Pairing this with **EMOS co-supervision/internships** and **R-GSoC 2027 project proposals** (Killick) creates a self-renewing talent pipeline.
+
+## Pillar 2: User Support, Helpdesk Operations, and Sovereign AI Assistance
+
+A high-performing R core unit treats user support not as reactive firefighting, but as a structured service combining telemetry, human coaching, and governed local AI.
+
+* **Data-driven ticket management & roadmap tracking (INSEE & ATIH):** INSEE's National IT Development Service built **`{IssueTrackeR}`** (available on R-universe, wrapping `gh` and `gitlabr`) to ingest GitHub and GitLab tickets across multiple repositories and organizations into tidyverse `data.frame`s. Support teams use it for offline triage, cross-repo text/label/comment search, and **quantitative tracking of contributor load and resolution times**—complementing ATIH's Jira migration-roadmap tracking.
+* **Dual coaching & embedded co-design (ATIH & PHS):** ATIH combined **non-technical coaching** from Year 1 (handling identity anxiety and change fatigue through open Q&A and *"letting off steam"* webinars) with **technical coaching** in Years 3–4. Public Health Scotland embeds Data Science engineers directly with pilot domain teams (Vaccine Analytics) while building documented *"escape routes"* into central frameworks so users are never blocked by rigid abstractions.
+* **Sovereign IDE-integrated AI assistants backed by institutional "Coding Skills" (Destatis & ATIH):** The standout support innovation at uRos2026 is turning internal NSI knowledge into reusable **AI Coding Skills** served over on-premise models:
+  * **Unified local endpoint (Destatis, Fischer):** One `LiteLLM` endpoint integrates directly into `Posit Workbench`, `Positron` (`Posit Assistant`), `VS Code` (`Continue`), and `opencode`, letting users choose between fast short-context replicas (`Qwen3.8 27B`) and long-context models (`Qwen3.8 Flash Next`) under live GPU/queue monitoring.
+  * **Encapsulating internal packages & contracts as Skills (Destatis, Fischer & Hauke):** Destatis created a **`sasr` coding skill** encoding public `sasr::` functions, dual-filesystem path conventions (SAS server vs. local), encoding/missing-value contracts, and safety rules (no live SAS connection during code generation; explicit human authorization before execution). Crucially, generated R scripts execute cleanly *without* the skill folder at runtime.
+  * **Harness engineering & separation of prompts (Destatis, Hauke & Jahn; ATIH):** `Statistant` pairs prepared slash commands (`/data-analyze`, `/data-report`, `/data-synthesize`, `/data-visualize`) with reusable skills (`sas`, `r-lib`, `brand.yml`, `ppt-slides`), specialized agents (`statistant`, `statisdev`, `librarian`), and strict `opencode.jsonc` guardrails—finding that modular specs + verification outperform both ad-hoc *"vibe coding"* and heavyweight spec-driven development. `XL2R` demonstrates *"generic instructions (`Agent.md`) scale; domain knowledge (`README.md`) stays local,"* and ATIH emphasizes that **open Skill standards** prevent vendor lock-in and remain valuable for ongoing staff upskilling long after migration finishes.
+* **Mandatory human accountability:** Across Destatis, ATIH, SORS, OECD, and Posit, the consensus rule is unmistakable: **AI shifts human effort rather than removing it**—onto test-data preparation, specification validation, type/missing-value/log checks, and methodological sign-off (*"The LLM proposes. The statistician validates."*).
+
+## Pillar 3: Package Development, Quality Assurance, and Long-Term Maintenance
+
+Internal packages are how an R core unit turns tribal knowledge into durable institutional infrastructure. uRos2026 provides concrete engineering standards for designing, testing, and sustaining them.
+
+### Maintenance Discipline & Dependency Minimalism
+
+Keynote speaker **Rebecca Killick** condensed 20+ years of CRAN maintainership into five rules that apply verbatim to internal NSI packages:
+
+1. **Only widely release what you are willing to maintain.**
+2. **Fewest dependencies possible**—vividly validated at uRos2026 by **`{weightflow}`** (base R $\ge 4.1$ only, optional ML learners; runs raking 3–4× faster than `ReGenesees`/`survey`) and **`ILSAmerge`/`ILSAstats`** (1 and 0 strong dependencies vs. 48–171 recursive dependencies in competing tools, achieving 100% exact accuracy across 40 IEA cycles while needing only **1–2 hours of maintenance per new cycle**).
+3. **Write code as simply as possible**—avoid clever abstractions that deter future maintainers.
+4. **Plan succession explicitly** (avoid single-maintainer bottlenecks; rotate maintainers as at OECD).
+5. **Align author expectations and justify new packages** (avoid xkcd #927 standard proliferation; adopt or contribute upstream before inventing a rival package).
+
+### Modular Ecosystem Architecture & Self-Auditing APIs
+
+* **Scoped multi-package suites ("verses"):** Rather than monolithic mega-packages, mature offices build composable families: **OECD's 6 `uoe*` packages** (`uoeenv`, `uoeread`, `uoevalidate`, `uoeaggregate`, `uoeindicator`, `uoemap`), **STATEC's `STATEC*` suite** (`STATECvariance`, `STATECimputation`, `STATECweighting`, `STATECaccidents`), **INSEE/NBB/BBk's 18+ `rjdverse` packages** (including `{rjd3bridge}` for v2↔v3 migration), **PHS's 3-tier stack** (`phstemplates` → `phsmethods` → `phsshiny`), and **Alexandru's** strict decoupling of acquisition and processing packages. Reusable lower-level building blocks—such as KOF's metadata-preserving **`koma::ets`** class or CBS's **`{codelist}`**—create value well beyond their originating project.
+* **Dual ergonomics & strict guardrails:** **Statistics Austria's `rebalancedNoise`** provides interchangeable **R6** (interactive stateful) and **functional pipe** (scripted pipeline) interfaces with class-checked stage progression. **CBS's `{codelist}`** turns silent category typos into immediate runtime errors.
+* **Built-in auditability, diagnostics, and verification:**
+  * **Unit tests on artificial data (IEA):** 13,800 lines of unit tests on synthetic fixtures protect confidentiality, enable safe multi-author edits, and make AI-assisted maintenance safe.
+  * **Automated regression harnesses (ATIH, Statbel, INE Uruguay, Statistics Poland):** `{datadiff}` YAML tolerances; `gustave::qvar_ms()` validated against SAS Poulpe + 9 hand-written proofs with 5 built-in diagnostics (`components`, `deff`, `dof`, `nr`, `domains`); `weightflow`'s `step_assert(max_deff = 3)` gates and base-R SVG HTML audit reports; `samplyr`'s SHA-fingerprinted DDI JSON receipts (`write_design()` / `replay_design()`).
+  * **Opening black boxes (`inspect_wrapper()`):** Statbel's `inspect_wrapper()` generates human-readable HTML stage cards, formulas, and pipeline diagrams directly from executable variance wrappers, keeping documentation synchronized with production code.
+
+### Research Software Engineering (RSE), Lifecycle Monitoring, and External Quality Metrics
+
+* **Dedicated RSE hardening (CBS):** CBS's reimplementation of `risq` from prototype v2.1 to a modular, documented CRAN package illustrates the value of pairing methodologists with dedicated Research Software Engineers.
+* **Automated OSS quality metrics (CBS / Eurostat):** Operationalizing the **June 2025 UNECE CES Statistical Open Source Software Guiding Principles**, ten Bosch & van der Loo introduced automated API-driven metrics for `awesomeofficialstatistics.org` (pulling CRAN, GitHub, GitLab, PyPI, and CrossRef metadata) across four dimensions—**Maturity** (releases, dependencies, issues/PRs/commits), **Documentation** (vignettes, tutorials, guides), **Use** (CrossRef citations in *SJIAOS*, *JOS*, *R Journal*; downloads), and **Community** (forks, watchers, discussions)—with future extensions for "verses" and GSBPM alignment.
+* **CRAN & dependency watch (`RWsearch`):** With **25,500 active CRAN packages** growing by ≈119/week (and ≈8,600 archived), Kiener & Dutang showed how `RWsearch::p_deadline()` and `p_check()` automate archival-risk monitoring for production dependencies.
+
+## Pillar 4: Internal Structures (Workshops, Seminars, Peer Review) for Package Developers
+
+Technical standards decay rapidly unless sustained by social rituals that turn isolated script authors into a cohesive internal developer community. uRos2026 documents four concrete structural mechanisms:
+
+1. **Multi-tempo internal community rhythms (ATIH's *"Launch – Facilitate – Renew"* model):** Rather than relying on a single annual event, ATIH runs three complementary cadences:
+   * ***R bubbles* (45 minutes):** Frequent, low-friction peer clinics for live problem-solving and code sharing.
+   * ***Webinars* (≈2 hours):** Regular cross-agency updates, technical showcases, and candid feedback (*"letting off steam"*).
+   * ***`acceleRatihon` days* (multi-day sprints):** Intensive hands-on coding sprints (4 agency-wide hackathons bringing the entire statistician workforce together on cross-cutting challenges), supplemented by themed workshops, supervised coding, masterclasses, and participatory coding-standards groups.
+2. **Internal R User Groups, Labs, and Knowledge Bases:** **Destatis** convenes an internal **`R-Usergroup`** (explicitly used to align stakeholders around `{procR}` and GSBPM 6 table production) alongside its air-gapped Markdown `llm-wiki`; **Statistics Denmark's Data Science Lab** and **ONS's CAPS Hub** institutionalize multi-generation developer continuity; **OECD** credits Quarto adoption to an active *"community sharing lessons."*
+3. **Mandatory code review, protected branches, and reconciliation workflows:**
+   * **OECD (`uoe*`):** Protected `main` branch requiring automated tests, **mandatory peer review**, restricted merges, issue-linked merge requests, semantic tags, and formal releases.
+   * **Public Health Scotland:** Embeds peer review directly as **Level 4a** of its organizational RAP maturity rubric, backed by CI test templates.
+   * **ATIH:** Runs formal internal **code audits** alongside Git forges and CI/CD pipelines.
+   * **IEA Hamburg:** Schedules systematic **post-publication reconciliation** reviews where ad-hoc `fn.*` local forks written by data managers under deadline pressure are refactored, unit-tested, and merged into core `dpeR`.
+4. **Plugging internal developers into external peer-review arenas:** **Eurostat COSA** hosts dedicated cross-NSI *Hands-on Meetings* (Frankfurt) and *Progress Meetings* (Madrid); **uRos hackathons** and **Warwick R Sprints** incubate cross-agency standards (`codelist`, `samplyr`); **rOpenSci** provides an established model for open software peer review (Lesur, Killick); and **Mark van der Loo** urged European official statisticians to both submit to and review for ***The R Journal*** (noting only **1** uRos paper has been published there since 2021 despite its dual code-and-paper review rigor and strong official-statistics editorial presence).
+
+## Pillar 5: Unification of Workflows (From Monolithic Scripts to Industrialized RAP)
+
+The ultimate payoff of an internal R core unit is moving an agency from fragile, individual scripts to unified, end-to-end **Reproducible Analytical Pipelines (RAP)**—which the UK government estimates deliver **£90m–£149m in efficiency savings** (cited by Lesur).
+
+### Ascending the Organizational Maturity Ladder (WRAPd & PROPRE)
+
+Public Health Scotland's **Whole-system RAP Delivery (WRAPd)** framework provides the clearest strategic roadmap in the uRos2026 corpus for unifying workflows at agency scale, complemented by France's **PROPRE** initiative (DREAL network, since 2019), which packages **every statistical publication as an R package**.
+
+```{=typst}
+#figure(
+  kind: image,
+  supplement: [Figure],
+  block(width: 100%, inset: 2pt)[
+    #set text(font: "Liberation Sans")
+    #set par(justify: false, leading: 0.45em)
+    #grid(
+      columns: (2.6cm, 3.6cm, 1fr, 3.1cm),
+      gutter: 5pt,
+      // Header row
+      box(width: 100%, fill: navy, inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: white)[Maturity Tier]],
+      box(width: 100%, fill: navy, inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: white)[Artifact & Example]],
+      box(width: 100%, fill: navy, inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: white)[Operational Reality Across Teams]],
+      box(width: 100%, fill: navy, inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: white)[Impact of Standard Change]],
+      // Level 1
+      box(width: 100%, fill: rgb("#EDF2F7"), inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: slate)[Level 1 · Guidance]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.6pt)[Wiki / PDF style guides, checklists]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.5pt)[Every team starts from scratch; compliance depends on manual diligence]],
+      box(width: 100%, fill: amberbg, stroke: 0.4pt + amber, inset: 5pt, radius: 2pt)[#text(size: 7.6pt, weight: "bold", fill: amber)[Full Rework]],
+      // Level 2
+      box(width: 100%, fill: rgb("#E2E8F0"), inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: navy)[Level 2 · Templates]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.6pt)[`phstemplates`, Quarto starter repos]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.5pt)[Faster project launch, but copied repos diverge immediately after day 1]],
+      box(width: 100%, fill: amberbg, stroke: 0.4pt + amber, inset: 5pt, radius: 2pt)[#text(size: 7.6pt, weight: "bold", fill: amber)[Drift & Patch]],
+      // Level 3
+      box(width: 100%, fill: rgb("#BEE3F8"), inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: navy)[Level 3 · Shared Fns]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.6pt)[`phsmethods`, `STATEC*`, `stateasy`, `ProduceR`]],
+      box(width: 100%, fill: white, stroke: 0.4pt + border, inset: 5pt, radius: 2pt)[#text(size: 7.5pt)[Core calculations & helpers shared; _"a fix in one place fixes everywhere"_]],
+      box(width: 100%, fill: ice, stroke: 0.4pt + steel, inset: 5pt, radius: 2pt)[#text(size: 7.6pt, weight: "bold", fill: steel)[Test & Apply]],
+      // Level 4
+      box(width: 100%, fill: steel, inset: 5pt, radius: 2pt)[#text(size: 7.8pt, weight: "bold", fill: white)[Level 4 · Frameworks]],
+      box(width: 100%, fill: white, stroke: 0.6pt + steel, inset: 5pt, radius: 2pt)[#text(size: 7.6pt, weight: "bold", fill: navy)[`phsshiny`, `dpeR`, `uoe*`, `chartegraphique.sser`]],
+      box(width: 100%, fill: white, stroke: 0.6pt + steel, inset: 5pt, radius: 2pt)[#text(size: 7.5pt)[Declarative "paved road": accessibility, layout, QA & governance baked in]],
+      box(width: 100%, fill: tealbg, stroke: 0.6pt + teal, inset: 5pt, radius: 2pt)[#text(size: 7.6pt, weight: "bold", fill: teal)[Single Update]],
+    )
+  ],
+  caption: [Whole-system RAP Delivery (WRAPd) organizational maturity ladder (adapted from Public Health Scotland, C2, and mapped across uRos2026 NSI suites).]
+)
+```
+
+### Four Technical Patterns Unifying European Workflows
+
+1. **Configuration and business rules as externalized data:** Across at least nine independent talks, teams decoupled volatile survey/business specifications from stable R engines—**DEPP's** Excel "mask" (`genproc`), **ELSTAT's** 115-rule Excel SIMS catalogue (MQA), **ISTAT/Univ. Campania's** CSV dictionary + codebook (replacing ≈750 lines of `case_when()`), **Alexandru's** YAML + `{targets}` + `{renv}` + structured event logs, **Koçak's** YAML + single-file DuckDB `National Accountant`, **ATIH's** `{datadiff}` YAML tolerances, **INSEE `ckm`'s** `desc` table, **SSB `pickmdl3`'s** tabular multi-series specs, and **SSMSI's** Excel parameter-change sheet driving JDemetra+ cruncher runs.
+2. **Staged orchestration without premature complexity:** While mature pipelines adopt `{targets}` (Alexandru, ATIH) or Git-structured modular scripts (`run.R` + `config.R` at French Ministry of Agriculture; 4-module monthly/annual separation at SSMSI), **STATEC Research's `Spipe`** (Pettinger) introduces a smart stepping-stone: a lightweight S3 wrapper over R's native pipe adding timing, logging, checkpoint serialization, and cached pass-through to bridge monolithic legacy scripts toward `{targets}` or Airflow.
+3. **Interoperable GSBPM-aligned package chains:** Rather than closed vertical silos, European agencies are converging on clean handoffs between specialized open-source building blocks (Figure 3), matching CBS's call to move *"from building blocks to process chains"* aligned with **GSBPM** and **steady-states architecture**.
+4. **Single-source multi-format dissemination & environment pinning:** Combining **Quarto** (targeting web HTML, print PDF via **Typst** or `pagedown`, corporate Word via `{officer}`, and PowerPoint via `brand.yml`) with declarative Shiny (`phsshiny`) eliminates copy-paste errors across formats, while **`renv`**, explicit minimum package versions (OECD), containers (`rocker`/`rix`), and Git/CI pipelines ensure pipelines reproduce reliably years later.
+
+```{=typst}
+#figure(
+  kind: image,
+  supplement: [Figure],
+  block(width: 100%, inset: 2pt)[
+    #set text(font: "Liberation Sans")
+    #set par(justify: false, leading: 0.45em)
+    #let stage(num, name, pkgs) = box(
+      width: 100%,
+      fill: white,
+      stroke: (left: 2.5pt + steel, top: 0.4pt + border, right: 0.4pt + border, bottom: 0.4pt + border),
+      radius: (right: 2pt),
+      inset: (x: 7pt, y: 4.5pt),
+    )[
+      #grid(
+        columns: (4.3cm, 1fr),
+        gutter: 6pt,
+        [#text(size: 7.8pt, weight: "bold", fill: navy)[#num · #name]],
+        [#text(size: 7.4pt, fill: ink)[#pkgs]]
+      )
+    ]
+    #stack(
+      spacing: 3.5pt,
+      stage("GSBPM 2–4", "Design, Collection & Fieldwork", [`svyplan`, `samplyr` (DDI receipts), `BuSuCo` (4-NSI coordination), `SmartSurveyAgent` (ISTAT), Survey Fieldwork Digital Twin]),
+      stage("GSBPM 4–5", "Ingest, Registers & Data Storage", [`Parquet` + `Arrow` + `DuckDB`, `data.table` / Fastverse (`loomer`, `dpeR`), `fastReadfwf` (INE), `genproc` (DEPP), `codelist` (CBS)]),
+      stage("GSBPM 5", "Editing, Linkage & Imputation", [`validate`, `pointblank`, `ProduceR` (DREES), `ARTIC`+EIEC & `UnitMix` (ISTAT), `VIM::vimpute` (AT/CH), `stateasy` (AT), BERT+Shiny HITL (ELSTAT), RF linkage (Destatis)]),
+      stage("GSBPM 5", "Weighting & Variance Estimation", [`STATECweighting`, `weightflow` (replicate recipes), `icarus` & `gustave` (+ Statbel `qvar_ms`/`inspect_wrapper`), `survey`/`srvyr`, `ReGenesees`, `risq` (CBS)]),
+      stage("GSBPM 5–6", "Time Series, Accounts & SAE", [`rjdverse` (INSEE/NBB/BBk), `pickmdl3` (SSB), `stlpro` (BBk), `regimeseats` (INE/UDC), `koma` (KOF/FFA/SECO), `National Accountant` / `AccScript`, `brms` & EU SAE App]),
+      stage("GSBPM 6–7", "Disclosure Control & Quality", [`rtauargus` & `ckm` (INSEE), `rebalancedNoise` (AT), `sdcSpatial` wavelet (CBS), ISTAT timestamp rounding, `MQA` SIMS checker (ELSTAT)]),
+      stage("GSBPM 7", "Unified Dissemination & Ops", [`Quarto` + `Typst` (`chartegraphique.sser`), `{officer}` + Lua (OECD), `procR` (Destatis), `phsshiny` (PHS), `tmap` v4/`cols4all` (CBS), `csoie_bot`, `{targets}`/`Spipe`/`renv`/`IssueTrackeR`]),
+    )
+  ],
+  caption: [Interoperable European official-statistics R production stack mapped to GSBPM phases, populated exclusively with packages and workflows demonstrated at uRos2026.]
+)
+```
+
+
+# Actionable Implementation Roadmap for an Internal R Core Unit
+
+Synthesizing all lessons across INSEE, ATIH, Destatis, Public Health Scotland, IEA Hamburg, OECD, Statistics Austria, CBS, ELSTAT, Statbel, STATEC, and Statistics Norway yields a practical four-phase blueprint for establishing or maturing an internal R core unit in a European statistical office.
+
+```{=typst}
+#callout(
+  "Four-Phase Blueprint for Establishing or Maturing an Internal R Core Unit",
+  teal,
+  tealbg,
+)[
+  *Phase 0 — Governance, Mandate & Baseline (Months 1–4)*
+  - Establish a two-tier governance model: executive *Steering Committee* + operational *Monitoring Committee*, paired with a *management liaison* per division and empowered change *"catalysts"* (INSEE, ATIH).
+  - If exiting legacy software (SAS/SPSS/Excel), set a *firm exit deadline* and deploy objective weekly usage + burn-up telemetry from day one (INSEE).
+  - Map the existing codebase and select 1–2 high-value pilot domain teams to co-design standards rather than dictating from IT (PHS, SSER).
+
+  #v(3pt)
+  *Phase 1 — Sovereign Infrastructure, Upskilling & Support (Months 4–12)*
+  - Provision standardized workbench & forge infrastructure (Posit Workbench / Positron / Onyxia, internal Git forge, CI/CD, internal package repo / R-universe, `renv` defaults).
+  - Launch Year-1 *non-technical coaching* alongside staged R fundamentals, explicit SAS-to-R pitfall clinics, and a staff-authored open internal handbook modeled on INSEE's `utilitR`.
+  - Deploy ticket/issue analytics (`{IssueTrackeR}` / Jira) and pilot *on-premise local LLM coding assistance* (`LiteLLM` + `vLLM`) with domain-specific *Coding Skills* and strict human-review guardrails (Destatis).
+
+  #v(3pt)
+  *Phase 2 — Core Package Ecosystem & Developer Community (Months 12–24)*
+  - Adopt and contribute upstream to European NSI building blocks (`rjdverse`, `sdcTools`, `codelist`, `gustave`, `ReGenesees`, `VIM`) before writing bespoke replacements; enforce minimal dependencies and *artificial-data unit tests* (Killick, IEA).
+  - Institutionalize multi-tempo developer structures: 45-min *R bubbles*, 2-hour *webinars*, periodic *sprint/hackathon days* (`acceleRatihon`), internal *R-Usergroup*, and *protected `main` branches* with mandatory peer review and *rotating maintainers* (ATIH, OECD, Destatis).
+  - Formalize an *EMOS university partnership* (co-supervised theses and internships) and consider proposing *R-GSoC* projects to widen the contributor pool.
+
+  #v(3pt)
+  *Phase 3 — Whole-System Workflow Unification & AI Factories (Months 24+)*
+  - Ascend the *WRAPd ladder* from templates to declarative frameworks (`phsshiny`-style accessible dashboards, `Quarto + Typst` branded publications, configuration-as-data pipelines over `Parquet`/`Arrow`/`DuckDB`/`data.table`).
+  - Scale legacy conversions using isolated *AI modernisation factories* (`DATALineage`, `{datadiff}`, `XL2R`-style generic `Agent.md` + local `README.md` separation) verified against historical production outputs.
+  - Benchmark internal and public packages against *UNECE CES 2025 FOSS Guiding Principles* and CBS/Eurostat automated quality metrics, and publish methodological software in _The R Journal_ or via rOpenSci review.
+]
+```
+
+## Five Anti-Patterns Explicitly Warned Against at uRos2026
+
+1. **Treating transition as a purely technical swap:** Ignoring identity shifts, non-technical coaching, and participatory standards guarantees passive resistance (ATIH, INSEE).
+2. **Isolating package maintenance inside a non-domain IT silo:** Separating engineers from statistical subject matter recreates black-box tools and multi-round change-request friction (IEA Hamburg).
+3. **Incremental integration of legacy and centralized pipes:** Mixing old and new workflows mid-stream triggers hidden interaction bugs; validate modules incrementally, then cut over via parallel end-to-end runs (OECD).
+4. **Trusting R packages or LLMs without automated verification:** Silent bounded-calibration bugs (`laeken`/`icarus`), pre-design `survey` filtering, unpinned environments (74% Dataverse failure rate), and LLM statistical leakage require automated unit tests, `step_assert()` gates, and mandatory human validation (Statistics Poland, SORS, Posit, INSEE).
+5. **Allowing single-maintainer ("SPOK") or high-dependency sprawl:** Packages dependent on one hero developer or dozens of fragile upstream dependencies collapse under staff turnover or CRAN archival cycles (Killick, OECD, Christiansen, Kiener & Dutang).
+
+
+# Appendix: Evidence Index of uRos2026 Presentations Cited
+
+The table below traces the principal claims, tools, and case studies in this report directly to their uRos2026 session, speakers, and institutions.
+
+| Session | Presenter(s) & Institution | Core Contribution Cited in Report |
+|:--------|:----------------------------|:----------------------------------------|
+| **Opening / Closing** | uRos2026 Organizing Committee (INSEE, Paris) | 221 registrations, 33 countries, 9 tutorials, 17 sessions, 2 keynotes, 2 EMOS sessions; uRos2027 Warsaw (Statistics Poland & Univ. Warsaw). |
+| **Keynotes** | **R. Killick** (Clemson Univ.); **S. Couch** (Posit PBC) | 5 rules of package maintenance, succession planning, R-GSoC 2027; Practical AI evaluations & keeping data-analysis agents skeptical and transparent. |
+| **Day 0 Tutorials** | INE Spain (`RMLUtils`), Posit (`Positron`/`querychat`), INSEE (`rtauargus`, `sf`/`mapsf`), CBS (`tmap` v4/`cols4all`, `codelist`), Pyranhia (SHAP), RTI/Fors Marsh/Posit (tidy survey) | Complete 9-tutorial modern NSI curriculum spanning ML, explainability, IDEs/AI, SDC, spatial visualization, survey analysis, and classifications. |
+| **A1** | **V. Guyader & M. de Canteloube** (ThinkR/Theodo for ATIH); **B. Fischer**, **O. Hauke**, **A. Jahn** (Destatis); **J. Suzić** (SORS) | ATIH €110B AI migration factory (`DATALineage`, `{datadiff}`); Destatis local `LiteLLM`/`vLLM` GPU scaling, `sasr` skill, `Statistant`, `llm-wiki`, `XL2R`; SORS LLM time-series failure modes. |
+| **B1** | **W. Moser-Nussgruber & K. Kowolik** (IEA); **E. Lee, S. Normandeau & V. Kis** (OECD); **S. Heidsieck** (SSMSI); **V. Reduron** (DREES); **M. Pettinger** (STATEC Research) | `dpeR` stateless OBF `data.table`, Two Teams One Language, `fn.*` forks, 13.8k unit tests; OECD `uoe*` Conway's Law & rotating maintainers; SSMSI cruncher workflow; `{ProduceR}`; `Spipe`. |
+| **C1** | **M. P. Caldas & R. Ilizaliturri** (OECD); **A. Marsal & F. Allard** (SSER); **C. Alexandru** (R-omanian Team); **C. Dervieux** (Posit); **D. Dupre** (DCU) | 46 EAG country notes (Quarto + `{officer}` + Git diffs + Lua); `chartegraphique.sser` (`pagedown` → `Quarto + Typst`); YAML+`{targets}`+`{renv}`+logs; single-source Quarto; `csoie_bot`. |
+| **A2** | **N. Niederhametner et al.** (Statistics Austria); **G. Lykos et al.** (ELSTAT); **S. Bjørkholt et al.** (SSB); **M. D'Orazio et al.** (ISTAT); **B. Oancea & C. Alexandru** | `stateasy` LLM wrapper; Python BERT + R Shiny HITL coding (<30% manual); 2-pass PDF pension extraction (≈82% time saved); `UnitMix` vs `isotree`; 5-detector NUTS-2 consensus. |
+| **B2** | **P. Kiener & C. Dutang**; **D. Rakotomalala** (DEPP); **A. Mainguené**, **T. Barthelemy**, **Y. Coltier** (INSEE); **G. Campandegui** (INE); **A. Kowarik et al.** (AT/CH); **M. Levi-Valensin** (SSP); **R. Idema** (CBS); **S. Cafieri** (ISTAT); **Z. Aoulad Hammou Achou** (HCP) | `RWsearch` (25.5k CRAN pkgs); `genproc` Excel mask; Sirene IT maintenance; `{IssueTrackeR}`; ML rework-threshold app; `fastReadfwf` (>100M rows); `VIM::vimpute`; Quarto sample QA; `risq` RSE; `SmartSurveyAgent`; HCP CPI automation. |
+| **C2** | **C. Gribben, B. McBride & R. McCreath** (PHS); **K. Grabarczyk** (Statistics Poland); **M. Neutze** (Destatis); **V. Movsisyan et al.** (AUA) | `phsshiny` & WRAPd 4-level ladder (≈600 apps, −95% update time); flood-crisis Shiny + KDE rasters; <100-line `ggplot2`/`patchwork` replacing `xAct`; Shiny HITL hydrographs. |
+| **A3** | **R. Simon et al.** (ATIH); **P. Lamarche & C. Rousset**, **R. Lesur** (INSEE); **O. ten Bosch & M. van der Loo** (CBS/Eurostat) | ATIH 4-yr human transition, catalysts, R bubbles, `acceleRatihon`; INSEE 100-FTE SAS exit (>95% R); R's Pedagogy/Reproducibility/Inclusion pillars & `utilitR`; UNECE CES 2025 & Awesome metrics; *R Journal* publishing. |
+| **B3** | **A. Smyk & K. Webel** (INSEE/BBk/NBB); **J. K. Haug** (SSB); **D. Ollech** (BBk); **C. Amoroso et al.** (UDC/INE); **J. Suzić et al.** (SORS) | `rjdverse` 18+ packages under Eurostat COSA; `pickmdl3`; `stlpro` C++/R cross-validated STL; `regimeseats` structural breaks; LCI direct vs indirect SA. |
+| **C3** | **J. Desclodure**, **D. Lemaire** (INSEE); **B. Meindl** (Statistics Austria); **E. de Jonge** (CBS) | `rtauargus` v1.3.4 (11× speedup, non-nested hierarchies); `ckm` stacked matrix; `rebalancedNoise` EZS Rcpp/OpenMP; `sdcSpatial` 2D wavelet map protection. |
+| **A4** | **T. Delclite** (Statbel); **A. Dicko** (WB–UNHCR); **J. P. Ferreira** (INE UY); **M. Szymkowiak & K. Wilak** (Poland); **G. Osier & C. Lamboray** (STATEC) | Statbel `gustave` fork (`qvar_ms`, `inspect_wrapper`); `samplyr` grammar + DDI receipts; `weightflow` declarative recipes; 7-package calibration simulation exposing silent bound bugs; `STATECweighting`. |
+| **B4 / C4** | **D. Ward** (ONS); **C. Dan & C. Boboc** (ASE); **N. A. Koçak** (NPC); **J. van der Laan** (CBS); **Y. Saidani & N.-H. Tran** (Destatis); **I. Taleb** (HCP); **I. Hiverlet** (INSEE); **E. Chosson** (Isère) | ONS Bayesian/OSQP solver benchmarks; `survey` subsetting trap; `National Accountant` R+DuckDB+YAML; `codelist`; `procR` GSBPM 6 tables; `AccScript` DSL; DuckDB CLI; Isère Parquet package. |
+| **A5 / B5 / C5** | **P. Lamarche** (INSEE); **A. Christiansen**; **I. Kashnitsky** (DST); **M. Caputi**, **S. Toti & R. Filippini**, **A. d'Aniello** (ISTAT); **G. Osier et al.** (STATEC); **M. Szymkowiak et al.** (Poland/WB); **F. Ş. Özbek** (TurkStat); **V. Kis** (OECD); **C. Nölting & M. Hajiyev** (Destatis); **I. Nikolaidis** (ELSTAT) | 4 SAS-to-R pitfalls; `ILSAmerge`/`ILSAstats` low-dep design; `loomer` Fastverse register tool; ISTAT timestamp SDC, `ARTIC` EIEC, `r5r`; `STATECaccidents`; EU Poverty Mapping App; TurkStat Shiny education suite; `uoeaggregate` proxy aggregation; Destatis RF linkage (98.7%); ELSTAT Bayesian SAE. |
+| **A6 / C6** | **S. Sarferaz & M. Scherer** (KOF); **H. Touzani** (French Min. Agriculture); **E. Delaune** (INSEE); **G. Mélard** (ULB); **D. Dedeoğlu & O. Sert** (TurkStat); **J. Straubinger** (Statistics Austria); **C. Pierrakou et al.** (ELSTAT); **P. Bukke et al.** (UVA/Brown); **H. Resulbegoviq & V. Čađenović** (Damar/Ljubljana) | `koma` & `koma::ets`; daily harvest yield pipeline (`ReGenesees`); `CASSAVA` pedagogical SSA; ANSECH 128-bit Fortran wrapper; `Forecaster`; `BuSuCo` 4-NSI coordination; `MQA` SIMS Word-comment checker; `postlink`; Survey Fieldwork Digital Twin. |
+| **EMOS 1 & 2** | **U. Dalidovich** (Bratislava), **F. C. Limone** & **V. Rossi** (Campania/ISTAT), **T. Guinhut** (ENSAI/StatCan), **V.-A. Petre & S. Cimpoeru** (ASE), **A. Boukouvala** (Thessaloniki) | Production-grade EMOS pipelines (70-script frozen EU typology; One Health index; table-driven survey coding; CATI subsampling vs `nonprobsvy`; 228 NUTS-2 MGWR; Markov Shiny simplex). |
+
+: Traceability index linking report synthesis to uRos2026 conference sessions and authors. {#tbl-evidence-index}
